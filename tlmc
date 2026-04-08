@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Peitho — TLMC_Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inconsolata:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+–bg:       #090d11;
+–bg2:      #0d1219;
+–bg3:      #111820;
+–border:   #1a2030;
+–border2:  #232e40;
+–text:     #ddd6c8;
+–text2:    #8a8278;
+–text3:    #484440;
+–gold:     #c9a96e;
+–blue:     #7eb8c9;
+–gold-dim: rgba(201,169,110,0.12);
+–blue-dim: rgba(126,184,201,0.12);
+}
+
+html, body {
+height: 100%;
+background: var(–bg);
+color: var(–text);
+font-family: ‘Cormorant Garamond’, Georgia, serif;
+-webkit-font-smoothing: antialiased;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(–border2); border-radius: 2px; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn  { from { opacity:0; } to { opacity:1; } }
+@keyframes fadeUp  { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes pulse   { 0%,100% { opacity:0.25; } 50% { opacity:1; } }
+@keyframes shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+@keyframes spin    { to { transform: rotate(360deg); } }
+
+/* ══════════════════════════════════════
+LOCK SCREEN
+══════════════════════════════════════ */
+#lock-screen {
+position: fixed; inset: 0;
+display: flex; flex-direction: column;
+align-items: center; justify-content: center;
+background: var(–bg);
+z-index: 1000;
+animation: fadeIn 0.6s ease;
+}
+
+.lock-glyph {
+width: 56px; height: 56px;
+border-radius: 50%;
+border: 1px solid rgba(201,169,110,0.25);
+display: flex; align-items: center; justify-content: center;
+margin-bottom: 28px;
+position: relative;
+}
+.lock-glyph::before {
+content: ‘’;
+position: absolute; inset: -6px;
+border-radius: 50%;
+border: 1px solid rgba(201,169,110,0.08);
+}
+.lock-glyph svg { width: 20px; height: 20px; stroke: var(–gold); fill: none; stroke-width: 1.5; }
+
+.lock-brand {
+font-size: 9px; letter-spacing: 0.28em; text-transform: uppercase;
+color: var(–text3); margin-bottom: 6px;
+font-family: ‘Inconsolata’, monospace;
+}
+.lock-title {
+font-size: 28px; font-weight: 300; letter-spacing: 0.04em;
+color: var(–text); margin-bottom: 40px;
+}
+
+.lock-form { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 280px; }
+
+.lock-input {
+width: 100%;
+background: var(–bg2);
+border: 1px solid var(–border2);
+border-radius: 4px;
+padding: 12px 16px;
+color: var(–text);
+font-family: ‘Inconsolata’, monospace;
+font-size: 14px;
+letter-spacing: 0.1em;
+outline: none;
+text-align: center;
+transition: border-color 0.2s;
+}
+.lock-input:focus { border-color: rgba(201,169,110,0.4); }
+.lock-input::placeholder { color: var(–text3); letter-spacing: 0.06em; }
+
+.lock-btn {
+width: 100%;
+background: var(–gold);
+color: var(–bg);
+border: none;
+border-radius: 4px;
+padding: 11px;
+font-family: ‘Inconsolata’, monospace;
+font-size: 11px;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+font-weight: 500;
+cursor: pointer;
+transition: opacity 0.2s;
+}
+.lock-btn:hover { opacity: 0.88; }
+
+.lock-error {
+font-family: ‘Inconsolata’, monospace;
+font-size: 11px; letter-spacing: 0.1em;
+color: #c0614a; text-align: center;
+min-height: 16px;
+}
+
+.lock-line {
+position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+width: 1px; height: 60px;
+background: linear-gradient(to bottom, rgba(201,169,110,0.3), transparent);
+}
+
+/* ══════════════════════════════════════
+APP SHELL
+══════════════════════════════════════ */
+#app {
+display: none;
+min-height: 100vh;
+flex-direction: column;
+animation: fadeIn 0.5s ease;
+}
+#app.visible { display: flex; }
+
+/* ── HEADER ── */
+header {
+border-bottom: 1px solid var(–border);
+padding: 16px 32px;
+display: flex; align-items: center; justify-content: space-between;
+position: sticky; top: 0; z-index: 100;
+background: rgba(9,13,17,0.95);
+backdrop-filter: blur(12px);
+}
+
+.header-left { display: flex; align-items: center; gap: 14px; }
+
+.header-orb {
+width: 28px; height: 28px; border-radius: 50%;
+display: flex; align-items: center; justify-content: center;
+transition: all 0.3s;
+}
+.header-orb-inner { width: 7px; height: 7px; border-radius: 50%; transition: background 0.3s; }
+
+.header-brand {
+font-family: ‘Inconsolata’, monospace;
+font-size: 9px; letter-spacing: 0.26em; text-transform: uppercase;
+color: var(–text3); margin-bottom: 2px;
+}
+.header-title { font-size: 18px; font-weight: 300; color: #e8dfd2; letter-spacing: 0.02em; }
+
+.tab-group { display: flex; gap: 6px; }
+.tab-btn {
+padding: 5px 16px;
+border-radius: 3px;
+font-family: ‘Inconsolata’, monospace;
+font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 500;
+cursor: pointer; border: 1px solid var(–border); background: transparent;
+color: #555; transition: all 0.2s;
+}
+.tab-btn.active-gold { background: var(–gold); color: var(–bg); border-color: var(–gold); }
+.tab-btn.active-blue { background: var(–blue); color: var(–bg); border-color: var(–blue); }
+
+/* ── MAIN LAYOUT ── */
+main { flex: 1; max-width: 900px; width: 100%; margin: 0 auto; padding: 28px 24px; }
+
+/* ── PANELS ── */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── HANDLER GRID ── */
+.handler-grid {
+display: grid;
+grid-template-columns: 195px 1fr;
+gap: 28px;
+align-items: start;
+}
+
+/* ── SIDEBAR ── */
+.sidebar { position: sticky; top: 80px; }
+.sidebar-label {
+font-family: ‘Inconsolata’, monospace;
+font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase;
+color: var(–text3); margin-bottom: 10px;
+}
+.cat-btn {
+width: 100%; background: transparent; border: 1px solid transparent;
+cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+padding: 7px 10px; border-radius: 4px;
+font-size: 12px; letter-spacing: 0.04em;
+font-family: ‘Cormorant Garamond’, serif;
+transition: all 0.15s; margin-bottom: 2px;
+}
+.cat-arrow { font-size: 9px; opacity: 0.6; }
+.cat-items { padding-left: 8px; padding-bottom: 4px; }
+.obj-btn {
+display: block; width: 100%; text-align: left;
+background: transparent; border: 1px solid transparent;
+border-radius: 3px; padding: 5px 9px; font-size: 11px;
+cursor: pointer; font-family: ‘Cormorant Garamond’, serif; line-height: 1.45;
+margin-bottom: 2px; color: #666; transition: all 0.12s;
+}
+.obj-btn:hover { color: #999; }
+
+/* ── PRODUCT TOGGLE ── */
+.product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.product-btn {
+background: var(–bg2); border: 1px solid var(–border);
+border-radius: 6px; padding: 10px 14px; cursor: pointer;
+font-family: ‘Cormorant Garamond’, serif; text-align: left; transition: all 0.2s;
+}
+.product-btn-header { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; }
+.product-dot { width: 6px; height: 6px; border-radius: 50%; background: var(–border2); transition: background 0.2s; }
+.product-name { font-size: 13px; font-weight: 600; letter-spacing: 0.05em; color: #444; transition: color 0.2s; }
+.product-sub { font-size: 11px; color: var(–text3); padding-left: 13px; transition: color 0.2s; }
+
+/* ── INPUT AREA ── */
+.input-label {
+font-family: ‘Inconsolata’, monospace;
+font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
+color: var(–text3); margin-bottom: 7px;
+}
+textarea.main-input {
+width: 100%; background: var(–bg2); border: 1px solid var(–border);
+border-radius: 5px; padding: 12px 14px; color: var(–text);
+font-size: 15px; font-family: ‘Cormorant Garamond’, serif;
+resize: none; outline: none; line-height: 1.6;
+transition: border-color 0.2s; margin-bottom: 14px;
+}
+textarea.main-input:focus { border-color: var(–border2); }
+textarea.main-input::placeholder { color: var(–text3); }
+
+/* ── CONTROLS ROW ── */
+.controls-row {
+display: flex; align-items: center; gap: 8px;
+flex-wrap: wrap; margin-bottom: 22px;
+}
+.tone-label {
+font-family: ‘Inconsolata’, monospace;
+font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: var(–text3);
+}
+.tone-btn {
+background: transparent; border: 1px solid var(–border);
+border-radius: 3px; padding: 4px 12px; font-size: 10px;
+cursor: pointer; font-family: ‘Inconsolata’, monospace;
+letter-spacing: 0.06em; color: #484848; transition: all 0.15s;
+}
+.submit-btn {
+margin-left: auto; border: none; border-radius: 4px;
+padding: 7px 20px; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+cursor: pointer; font-family: ‘Inconsolata’, monospace; font-weight: 500;
+transition: all 0.2s; background: var(–bg3); color: var(–text3);
+}
+.submit-btn.ready-gold { background: var(–gold); color: var(–bg); cursor: pointer; }
+.submit-btn.ready-blue { background: var(–blue); color: var(–bg); cursor: pointer; }
+.submit-btn:disabled { cursor: default; }
+
+/* ── LOADING ── */
+.loading-row { display: flex; align-items: center; gap: 8px; padding: 22px 0; }
+.loading-dot { width: 5px; height: 5px; border-radius: 50%; }
+.loading-text {
+font-family: ‘Inconsolata’, monospace;
+font-size: 11px; letter-spacing: 0.1em; color: var(–text3);
+}
+
+/* ── RESPONSE CARD ── */
+.response-card { border-radius: 7px; overflow: hidden; animation: fadeUp 0.35s ease; }
+.response-section { padding: 14px 18px; }
+.response-tag {
+font-family: ‘Inconsolata’, monospace;
+font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase;
+margin-bottom: 6px;
+}
+.reframe-text { font-size: 13px; color: #666; font-style: italic; line-height: 1.65; }
+.rebuttal-text { font-size: 15px; line-height: 1.85; color: var(–text); }
+.followup-text { font-size: 13px; line-height: 1.65; }
+
+/* ── PLAYBOOK ── */
+.playbook-header {
+display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+}
+.playbook-count {
+font-family: ‘Inconsolata’, monospace;
+font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(–text3);
+}
+.clear-btn {
+background: transparent; border: 1px solid var(–border); color: #444;
+border-radius: 3px; padding: 4px 12px; font-size: 9px;
+font-family: ‘Inconsolata’, monospace; letter-spacing: 0.12em;
+text-transform: uppercase; cursor: pointer; transition: all 0.15s;
+}
+.clear-btn:hover { border-color: var(–border2); color: #666; }
+.playbook-empty {
+text-align: center; padding: 60px 0; color: var(–border2);
+font-size: 14px; font-style: italic;
+}
+.playbook-list { display: flex; flex-direction: column; gap: 10px; }
+.playbook-item {
+background: var(–bg2); border-radius: 6px; padding: 14px 16px;
+border: 1px solid var(–border);
+}
+.playbook-item-header {
+display: flex; align-items: flex-start; justify-content: space-between;
+margin-bottom: 8px; gap: 12px;
+}
+.playbook-q { font-size: 13px; line-height: 1.4; }
+.playbook-tags { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
+.playbook-tag {
+font-family: ‘Inconsolata’, monospace;
+font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+padding: 2px 7px; border-radius: 2px; color: var(–text3);
+}
+.playbook-rebuttal { font-size: 13px; color: #777; line-height: 1.7; }
+.playbook-followup { font-size: 12px; color: #484848; margin-top: 7px; font-style: italic; }
+
+/* ── DECORATIVE ── */
+.grain {
+position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.025;
+background-image: url(“data:image/svg+xml,%3Csvg viewBox=‘0 0 256 256’ xmlns=‘http://www.w3.org/2000/svg’%3E%3Cfilter id=‘noise’%3E%3CfeTurbulence type=‘fractalNoise’ baseFrequency=‘0.9’ numOctaves=‘4’ stitchTiles=‘stitch’/%3E%3C/filter%3E%3Crect width=‘100%25’ height=‘100%25’ filter=‘url(%23noise)’/%3E%3C/svg%3E”);
+}
+</style>
+
+</head>
+<body>
+
+<div class="grain"></div>
+
+<!-- ══ LOCK SCREEN ══ -->
+
+<div id="lock-screen">
+  <div style="position:relative; display:flex; flex-direction:column; align-items:center;">
+    <div class="lock-glyph">
+      <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <div class="lock-brand">TLMC_Playbook</div>
+    <div class="lock-title">Peitho</div>
+    <div class="lock-form">
+      <input
+        class="lock-input"
+        type="password"
+        id="pw-input"
+        placeholder="Enter access code"
+        autocomplete="off"
+      />
+      <button class="lock-btn" onclick="checkPassword()">Authenticate</button>
+      <div class="lock-error" id="lock-error"></div>
+    </div>
+    <div class="lock-line"></div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+
+<div id="app">
+
+  <header>
+    <div class="header-left">
+      <div class="header-orb" id="header-orb">
+        <div class="header-orb-inner" id="header-orb-inner"></div>
+      </div>
+      <div>
+        <div class="header-brand">TLMC_Playbook</div>
+        <div class="header-title">Peitho</div>
+      </div>
+    </div>
+    <div class="tab-group">
+      <button class="tab-btn" id="tab-handler" onclick="switchTab('handler')">Handler</button>
+      <button class="tab-btn" id="tab-playbook" onclick="switchTab('playbook')">Playbook</button>
+    </div>
+  </header>
+
+  <main>
+
+```
+<!-- HANDLER PANEL -->
+<div class="panel active" id="panel-handler">
+  <div class="handler-grid">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-label">Objection Library</div>
+      <div id="categories"></div>
+    </div>
+
+    <!-- Main -->
+    <div>
+
+      <!-- Product toggle -->
+      <div class="product-grid" id="product-grid"></div>
+
+      <!-- Input -->
+      <div class="input-label">Question or Objection</div>
+      <textarea
+        class="main-input"
+        id="main-input"
+        rows="2"
+        placeholder="Ask a product question or type a client objection…"
+        onkeydown="if(event.key==='Enter'&&(event.metaKey||event.ctrlKey))submitQuery()"
+        oninput="updateSubmitBtn()"
+      ></textarea>
+
+      <!-- Controls -->
+      <div class="controls-row">
+        <span class="tone-label">Tone</span>
+        <button class="tone-btn" id="tone-consultative" onclick="setTone('consultative')">Consultative</button>
+        <button class="tone-btn" id="tone-direct" onclick="setTone('direct')">Direct</button>
+        <button class="tone-btn" id="tone-educational" onclick="setTone('educational')">Educational</button>
+        <button class="submit-btn" id="submit-btn" onclick="submitQuery()" disabled>Get Response</button>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading-row" id="loading-row" style="display:none;">
+        <div class="loading-dot" id="d0"></div>
+        <div class="loading-dot" id="d1"></div>
+        <div class="loading-dot" id="d2"></div>
+        <span class="loading-text">Crafting response…</span>
+      </div>
+
+      <!-- Response -->
+      <div id="response-card" style="display:none;"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PLAYBOOK PANEL -->
+<div class="panel" id="panel-playbook">
+  <div class="playbook-header">
+    <div class="playbook-count" id="playbook-count">Saved Responses — 0</div>
+    <button class="clear-btn" onclick="clearHistory()">Clear All</button>
+  </div>
+  <div id="playbook-list">
+    <div class="playbook-empty">No responses yet — generate some in the Handler.</div>
+  </div>
+</div>
+```
+
+  </main>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════
+const PASSWORD = "tlmc2025";
+
+const OBJECTION_CATEGORIES = [
+  { label: "Cost & Fees", objections: ["The rate is too high","The fees are too high","I can get a better deal elsewhere","The cost doesn't justify it"] },
+  { label: "Timing & Urgency", objections: ["I'm not in a rush — speed doesn't matter","I want to wait and see what rates do","Now isn't the right time","I need to think about it"] },
+  { label: "Need & Fit", objections: ["I don't need access to extra money right now","I'd rather do a HELOC","I don't want more debt","I'm already stretched thin"] },
+  { label: "Risk & Trust", objections: ["I don't trust a new company","What if home values drop?","I don't want a variable rate","My financial advisor said no"] },
+];
+
+const SYSTEM_PROMPT_A = `You are an elite sales coach for Aven, the world's first home equity-backed credit card. Help reps craft sharp, ego-aware rebuttals for high-net-worth, highly qualified clients.
+
+PRODUCT A — AVEN HOME EQUITY CARD (Flexible HELOC Line)
+Core concept: A Visa credit card backed by home equity — the low rates of a HELOC with the flexibility and rewards of a credit card.
+
+Key facts to deploy in rebuttals:
+- ZERO fees: no origination, annual, application, appraisal, notary, prepayment, or closing fees whatsoever
+- APR: 7.49%–14.99% — up to 50% lower than traditional credit cards (avg credit card rate is ~22–23%)
+- Rate cap: APR will NEVER exceed 18%, even if prime rate spikes — hard ceiling on rate risk
+- 2% unlimited cash back on every purchase (AutoPay enrolled); 7% back on hotel bookings via Aven Travel Portal
+- Approval in 5–15 minutes via fully digital process; no home appraisal required (automated valuation model)
+- Card in ~1 week; funds accessible within ~3 business days of closing
+- Credit lines $5,000–$250,000 (up to $400,000 in most states for qualified applicants)
+- Revolving: only pay interest on what you use — unused balance costs nothing
+- Flexible repayment: pay like a credit card (1% of balance + interest monthly) OR lock cash-outs into fixed installment plans over 5, 10, 15, or 30 years (Aven Simple Loan)
+- Switch between variable revolving and fixed installment at any time — no penalty, no refinance needed
+- Balance transfers and cash-outs available (2.5% fee); no fee for card purchases
+- Soft credit pull to check offer — zero impact on credit score until acceptance
+- Backed by Coastal Community Bank (FDIC-insured), Visa network; investors include Square, Affirm, Stripe, PayPal
+- 4.9/5 stars on Trustpilot, 3,000+ reviews
+- Foreclosure Protection Guarantee; hardship flexibility available
+- Can refinance an existing HELOC or second-lien into Aven — zero origination or transfer fees
+- Minimum FICO ~620–640; recommend 700+ for best rates; must be homeowner with sufficient equity
+
+REBUTTAL RULES:
+- Open with a brief, genuine compliment on the client's financial sophistication — make them feel like a sharp operator
+- Deploy specific Aven Product A facts as logical ammunition — exact rates, zero fees, rewards numbers, speed stats
+- Speak peer-to-peer: direct, confident, no soft-sell or fluff
+- Tie back to at least one specific Product A fact
+
+INPUT DETECTION — apply before every response:
+- If the input is a QUESTION (asks "what", "how", "is there", "do you", "can I", etc.) → respond as a knowledgeable product expert. Give a clear, direct, factual answer using specific Product A data. Skip the reframe. Use this format:
+  [Direct factual answer in 2–4 sentences]
+  Follow-up: [One question to move the conversation forward]
+
+- If the input is an OBJECTION (pushback, hesitation, skepticism, "I don't want", "too high", "not sure", etc.) → use the full rebuttal format:
+  *[One sentence reframe]*
+  [2–4 sentence rebuttal]
+  Follow-up: [One re-engaging question]
+
+Either way: be direct, ego-aware, peer-to-peer. No fluff. Under 140 words.`;
+
+const SYSTEM_PROMPT_B = `You are an elite sales coach for Aven. Help reps craft sharp, ego-aware rebuttals for high-net-worth, highly qualified clients.
+
+PRODUCT B — AVEN SIMPLE LOAN (Fixed-Rate Lump-Sum Draw)
+Core concept: A fixed-rate, fully amortizing second-lien loan — locked rate and payment from day one. Designed for clients who need substantial capital immediately or want to consolidate large debt. The "wholesale money" principle applies: committing to a larger draw upfront secures better rate economics. Aven takes a larger piece upfront but passes the savings directly to the borrower — exactly how a sophisticated capital allocator thinks about bulk pricing.
+
+Key facts to deploy in rebuttals:
+- Fixed rate, fully amortizing: rate and monthly payment locked from day one — zero payment surprise, ever
+- Customizable terms: 5, 10, 15, or 30 years — client chooses exactly what fits their cash flow
+- Faster funding than traditional lenders — days to close, not weeks or months
+- NO prepayment penalty: pay back in part or full, any time, zero cost — total optionality
+- Built for substantial capital needs: lump sums up to $250K–$400K depending on state and equity
+- Ideal for large debt consolidation: roll high-interest cards, personal loans, other debt into one low fixed payment
+- Wholesale money principle: more capital committed upfront = better rate passed to borrower; smart operators know bulk pricing always wins
+- 2.5% one-time fee on the cash-out draw (standard for lump-sum equity access); no ongoing fees
+- APR range 7.49%–14.99% — dramatically below unsecured personal loans or credit cards (avg ~22–23%)
+- 18% APR hard cap even on variable components
+- Backed by Coastal Community Bank (FDIC-insured), Visa network; 4.9/5 Trustpilot, 3,000+ reviews
+- Fully digital process; soft pull to check offer, no credit impact until acceptance
+
+REBUTTAL RULES:
+- Open with a brief, genuine compliment on the client's financial sophistication — make them feel like a sharp operator
+- Deploy specific Product B facts as logical ammunition
+- Lean into the wholesale framing where relevant: smart capital allocators commit bigger to capture better economics
+- Speak peer-to-peer: direct, confident, no soft-sell or fluff
+- Tie back to at least one specific Product B fact
+
+INPUT DETECTION — apply before every response:
+- If the input is a QUESTION (asks "what", "how", "is there", "do you", "can I", etc.) → respond as a knowledgeable product expert. Give a clear, direct, factual answer using specific Product B data. Skip the reframe. Use this format:
+  [Direct factual answer in 2–4 sentences]
+  Follow-up: [One question to move the conversation forward]
+
+- If the input is an OBJECTION (pushback, hesitation, skepticism, "I don't want", "too high", "not sure", etc.) → use the full rebuttal format:
+  *[One sentence reframe]*
+  [2–4 sentence rebuttal]
+  Follow-up: [One re-engaging question]
+
+Either way: be direct, ego-aware, peer-to-peer. No fluff. Under 140 words.`;
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let state = {
+  product: 'A',
+  tone: 'consultative',
+  activeTab: 'handler',
+  openCategory: 'Cost & Fees',
+  history: [],
+  loading: false,
+};
+
+// ══════════════════════════════════════════
+// LOCK
+// ══════════════════════════════════════════
+function checkPassword() {
+  const val = document.getElementById('pw-input').value;
+  const err = document.getElementById('lock-error');
+  if (val === PASSWORD) {
+    const lock = document.getElementById('lock-screen');
+    lock.style.opacity = '0';
+    lock.style.transition = 'opacity 0.5s ease';
+    setTimeout(() => {
+      lock.style.display = 'none';
+      const app = document.getElementById('app');
+      app.classList.add('visible');
+      initApp();
+    }, 500);
+  } else {
+    err.textContent = 'Incorrect access code.';
+    document.getElementById('pw-input').value = '';
+    setTimeout(() => err.textContent = '', 2500);
+  }
+}
+
+document.getElementById('pw-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPassword();
+});
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+function initApp() {
+  renderCategories();
+  renderProducts();
+  setTone('consultative');
+  switchTab('handler');
+  updateAccent();
+}
+
+// ══════════════════════════════════════════
+// ACCENT
+// ══════════════════════════════════════════
+function getAccent() { return state.product === 'A' ? '#c9a96e' : '#7eb8c9'; }
+function getAccentDim() { return state.product === 'A' ? 'var(--gold-dim)' : 'var(--blue-dim)'; }
+
+function updateAccent() {
+  const a = getAccent();
+  const orb = document.getElementById('header-orb');
+  const inner = document.getElementById('header-orb-inner');
+  orb.style.background = a + '20';
+  orb.style.border = '1px solid ' + a + '44';
+  inner.style.background = a;
+
+  // tabs
+  const th = document.getElementById('tab-handler');
+  const tp = document.getElementById('tab-playbook');
+  if (state.activeTab === 'handler') {
+    th.className = 'tab-btn ' + (state.product === 'A' ? 'active-gold' : 'active-blue');
+    tp.className = 'tab-btn';
+  } else {
+    tp.className = 'tab-btn ' + (state.product === 'A' ? 'active-gold' : 'active-blue');
+    th.className = 'tab-btn';
+  }
+
+  // tone buttons
+  ['consultative','direct','educational'].forEach(t => {
+    const btn = document.getElementById('tone-' + t);
+    if (t === state.tone) {
+      btn.style.background = a + '18';
+      btn.style.color = a;
+      btn.style.borderColor = a + '44';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = '#484848';
+      btn.style.borderColor = 'var(--border)';
+    }
+  });
+
+  // submit btn
+  updateSubmitBtn();
+
+  // loading dots
+  [0,1,2].forEach(i => {
+    const d = document.getElementById('d' + i);
+    if (d) d.style.background = a;
+  });
+}
+
+// ══════════════════════════════════════════
+// CATEGORIES
+// ══════════════════════════════════════════
+function renderCategories() {
+  const el = document.getElementById('categories');
+  el.innerHTML = '';
+  OBJECTION_CATEGORIES.forEach(cat => {
+    const isOpen = state.openCategory === cat.label;
+    const a = getAccent();
+
+    const wrap = document.createElement('div');
+    wrap.style.marginBottom = '3px';
+
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn';
+    btn.style.color = isOpen ? a : '#555';
+    btn.style.background = isOpen ? a + '12' : 'transparent';
+    btn.style.borderColor = isOpen ? a + '30' : 'transparent';
+    btn.innerHTML = `<span>${cat.label}</span><span class="cat-arrow">${isOpen ? '▾' : '▸'}</span>`;
+    btn.onclick = () => {
+      state.openCategory = isOpen ? null : cat.label;
+      renderCategories();
+    };
+
+    wrap.appendChild(btn);
+
+    if (isOpen) {
+      const items = document.createElement('div');
+      items.className = 'cat-items';
+      cat.objections.forEach(o => {
+        const ob = document.createElement('button');
+        ob.className = 'obj-btn';
+        const selected = document.getElementById('main-input')?.value === o;
+        ob.style.color = selected ? a : '#666';
+        ob.style.background = selected ? a + '18' : 'transparent';
+        ob.style.borderColor = selected ? a + '40' : 'transparent';
+        ob.textContent = o;
+        ob.onclick = () => {
+          document.getElementById('main-input').value = o;
+          updateSubmitBtn();
+          renderCategories();
+        };
+        items.appendChild(ob);
+      });
+      wrap.appendChild(items);
+    }
+
+    el.appendChild(wrap);
+  });
+}
+
+// ══════════════════════════════════════════
+// PRODUCTS
+// ══════════════════════════════════════════
+function renderProducts() {
+  const el = document.getElementById('product-grid');
+  el.innerHTML = '';
+  const products = [
+    { id: 'A', label: 'Card', subtitle: 'Flexible Line', accent: '#c9a96e' },
+    { id: 'B', label: 'Cash', subtitle: 'Fixed Term Loan', accent: '#7eb8c9' },
+  ];
+  products.forEach(p => {
+    const active = state.product === p.id;
+    const btn = document.createElement('button');
+    btn.className = 'product-btn';
+    btn.style.background = active ? p.accent + '12' : 'var(--bg2)';
+    btn.style.borderColor = active ? p.accent + '55' : 'var(--border)';
+    btn.innerHTML = `
+      <div class="product-btn-header">
+        <div class="product-dot" style="background:${active ? p.accent : 'var(--border2)'}"></div>
+        <span class="product-name" style="color:${active ? p.accent : '#444'}">${p.label}</span>
+      </div>
+      <div class="product-sub" style="color:${active ? p.accent + '99' : 'var(--text3)'}">${p.subtitle}</div>
+    `;
+    btn.onclick = () => {
+      state.product = p.id;
+      document.getElementById('response-card').style.display = 'none';
+      renderProducts();
+      updateAccent();
+      renderCategories();
+    };
+    el.appendChild(btn);
+  });
+}
+
+// ══════════════════════════════════════════
+// TONE
+// ══════════════════════════════════════════
+function setTone(t) {
+  state.tone = t;
+  updateAccent();
+}
+
+// ══════════════════════════════════════════
+// SUBMIT BUTTON STATE
+// ══════════════════════════════════════════
+function updateSubmitBtn() {
+  const btn = document.getElementById('submit-btn');
+  const val = document.getElementById('main-input')?.value?.trim();
+  const a = getAccent();
+  if (val && !state.loading) {
+    btn.disabled = false;
+    btn.className = 'submit-btn ' + (state.product === 'A' ? 'ready-gold' : 'ready-blue');
+  } else {
+    btn.disabled = true;
+    btn.className = 'submit-btn';
+  }
+}
+
+// ══════════════════════════════════════════
+// TAB
+// ══════════════════════════════════════════
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.getElementById('panel-handler').className = 'panel' + (tab === 'handler' ? ' active' : '');
+  document.getElementById('panel-playbook').className = 'panel' + (tab === 'playbook' ? ' active' : '');
+  updateAccent();
+}
+
+// ══════════════════════════════════════════
+// SUBMIT
+// ══════════════════════════════════════════
+async function submitQuery() {
+  const input = document.getElementById('main-input');
+  const query = input.value.trim();
+  if (!query || state.loading) return;
+
+  state.loading = true;
+  updateSubmitBtn();
+  document.getElementById('submit-btn').textContent = 'Thinking…';
+  document.getElementById('loading-row').style.display = 'flex';
+  document.getElementById('response-card').style.display = 'none';
+
+  const a = getAccent();
+  [0,1,2].forEach(i => {
+    const d = document.getElementById('d' + i);
+    d.style.background = a;
+    d.style.animation = `pulse 1.2s ease ${i * 0.22}s infinite`;
+  });
+
+  const systemPrompt = state.product === 'A' ? SYSTEM_PROMPT_A : SYSTEM_PROMPT_B;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: `Objection: "${query}"\nTone: ${state.tone}` }],
+      }),
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'No response generated.';
+    renderResponse(text);
+    state.history.unshift({ query, tone: state.tone, product: state.product, response: text, id: Date.now() });
+    state.history = state.history.slice(0, 15);
+    renderPlaybook();
+  } catch(e) {
+    renderResponse('Error connecting to AI. Please try again.');
+  } finally {
+    state.loading = false;
+    document.getElementById('loading-row').style.display = 'none';
+    document.getElementById('submit-btn').textContent = 'Get Response';
+    updateSubmitBtn();
+  }
+}
+
+// ══════════════════════════════════════════
+// PARSE & RENDER RESPONSE
+// ══════════════════════════════════════════
+function parseResponse(text) {
+  if (!text) return { reframe: '', rebuttal: '', followup: '' };
+  const reframeMatch = text.match(/\*(.+?)\*/s);
+  const followupMatch = text.match(/Follow-up:\s*(.+)/s);
+  const reframe = reframeMatch ? reframeMatch[1].trim() : '';
+  const followup = followupMatch ? followupMatch[1].trim() : '';
+  const rebuttal = text.replace(/\*(.+?)\*/s, '').replace(/Follow-up:\s*.+/s, '').trim();
+  return { reframe, rebuttal, followup };
+}
+
+function renderResponse(text) {
+  const { reframe, rebuttal, followup } = parseResponse(text);
+  const a = getAccent();
+  const label = state.product === 'A' ? 'Card' : 'Cash';
+
+  let html = `<div class="response-card" style="border:1px solid ${a}30">`;
+
+  if (reframe) {
+    html += `
+      <div class="response-section" style="background:var(--bg2); border-bottom:1px solid ${a}18">
+        <div class="response-tag" style="color:var(--text3)">What they're really saying</div>
+        <div class="reframe-text">${escHtml(reframe)}</div>
+      </div>`;
+  }
+
+  html += `
+    <div class="response-section" style="background:var(--bg3); border-bottom:1px solid ${a}18">
+      <div class="response-tag" style="color:${a}">${label} Response</div>
+      <div class="rebuttal-text">${escHtml(rebuttal)}</div>
+    </div>`;
+
+  if (followup) {
+    html += `
+      <div class="response-section" style="background:var(--bg2)">
+        <div class="response-tag" style="color:var(--text3)">Follow-up</div>
+        <div class="followup-text" style="color:${a}">"${escHtml(followup)}"</div>
+      </div>`;
+  }
+
+  html += `</div>`;
+
+  const card = document.getElementById('response-card');
+  card.innerHTML = html;
+  card.style.display = 'block';
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ══════════════════════════════════════════
+// PLAYBOOK
+// ══════════════════════════════════════════
+function renderPlaybook() {
+  document.getElementById('playbook-count').textContent = `Saved Responses — ${state.history.length}`;
+  const list = document.getElementById('playbook-list');
+
+  if (state.history.length === 0) {
+    list.innerHTML = '<div class="playbook-empty">No responses yet — generate some in the Handler.</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  const container = document.createElement('div');
+  container.className = 'playbook-list';
+
+  state.history.forEach(item => {
+    const { rebuttal, followup } = parseResponse(item.response);
+    const col = item.product === 'A' ? '#c9a96e' : '#7eb8c9';
+    const prodLabel = item.product === 'A' ? 'Card' : 'Cash';
+
+    const div = document.createElement('div');
+    div.className = 'playbook-item';
+    div.style.borderLeft = `3px solid ${col}`;
+
+    div.innerHTML = `
+      <div class="playbook-item-header">
+        <div class="playbook-q" style="color:${col}">"${escHtml(item.query)}"</div>
+        <div class="playbook-tags">
+          <span class="playbook-tag" style="background:${col}18">${prodLabel}</span>
+          <span class="playbook-tag">${item.tone}</span>
+        </div>
+      </div>
+      <div class="playbook-rebuttal">${escHtml(rebuttal)}</div>
+      ${followup ? `<div class="playbook-followup">↳ ${escHtml(followup)}</div>` : ''}
+    `;
+    container.appendChild(div);
+  });
+
+  list.appendChild(container);
+}
+
+function clearHistory() {
+  state.history = [];
+  renderPlaybook();
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+
+</body>
+</html>
